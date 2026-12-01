@@ -4,7 +4,7 @@ import { ArrowRight, ArrowLeft, Check, Phone, Rocket, Wrench, TrendingUp, Target
 import { needs as needsFr, stages as stagesFr, budgets as budgetsFr, timelines as timelinesFr, localize, DESCRIPTION_MAX } from '@/lib/qualification';
 import { useLang } from '@/components/lang-provider';
 import { readAttribution } from '@/lib/attribution';
-import { track as send } from '@/lib/analytics';
+import { track as send, setUserData } from '@/lib/analytics';
 import { site } from '@/lib/site';
 import { FormLegal, SentMessage } from '@/components/form-legal';
 
@@ -72,6 +72,7 @@ export default function ProjectForm() {
         body: JSON.stringify({ ...picks, need_type: needSel, ...contact, website_hp: hp ?? '', attribution: readAttribution(), lang }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      setUserData({ email: contact.email, phone: contact.phone });
       track('form_submit', { need_type: needSel.join(','), stage: picks.stage, project_budget: picks.project_budget, timeline: picks.timeline });
       setSent(true);
     } catch {

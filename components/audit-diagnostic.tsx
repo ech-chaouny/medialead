@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowLeft, RotateCcw, Check, Clock3, Phone, Rocket, TrendingUp, Wrench, Megaphone, Compass, type LucideIcon } from 'lucide-react';
 import { readAttribution } from '@/lib/attribution';
-import { track } from '@/lib/analytics';
+import { track, setUserData } from '@/lib/analytics';
 import { site } from '@/lib/site';
 import { FormLegal, SentMessage } from '@/components/form-legal';
 import { questionsFor, computeResult, isComplete, resultCopyFor, categoryLabels, axisLabels, type Answers, type Category } from '@/lib/growth-audit';
@@ -101,6 +101,7 @@ export default function AuditDiagnostic() {
       const res = await fetch('/api/growth-audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error(String(res.status));
       track('growth_audit_lead_submit', { primary_result: result.primary, lead_quality: result.confidence });
+      setUserData({ email: String(f.get('email') ?? ''), phone: String(f.get('phone') ?? '') });
       track('form_submit', { form: 'growth_audit', primary_result: result.primary });
       setPhase('sent');
     } catch {

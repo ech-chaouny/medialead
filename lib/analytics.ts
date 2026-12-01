@@ -11,6 +11,7 @@ const GTM = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-TG6RXNCB';
 const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID || '1856678035547939';
 const ADS = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID; // AW-XXXXXXXXX
 const ADS_LEAD_LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL; // libellé de la conversion « lead »
+const ADS_WA_LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_WHATSAPP_LABEL; // libellé de la conversion secondaire « WhatsApp – clic »
 
 type Fn = (...args: unknown[]) => void;
 declare global {
@@ -69,7 +70,7 @@ export function applyConsent(c: Consent) {
   }
   if (c.ads && ADS && !loaded.ads) {
     ensureGtag(ADS);
-    window.gtag!('config', ADS);
+    window.gtag!('config', ADS, { allow_enhanced_conversions: true });
     loaded.ads = true;
   }
   if (c.ads && PIXEL) ensurePixel(PIXEL);
@@ -95,5 +96,25 @@ export function track(event: string, params: Record<string, unknown> = {}) {
     if (pixelEvents[event]) window.fbq!('track', pixelEvents[event], params);
     else if (pixelCustom[event]) window.fbq!('trackCustom', pixelCustom[event], params);
   }
-  if (loaded.ads && event === 'form_submit' && ADS_LEAD_LABEL) window.gtag!('event', 'conversion', { send_to: `${ADS}/${ADS_LEAD_LABEL}` });
+  if (loaded.ads && event === 'form_submit' && ADS_LEAD_LABEL) {
+    const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now());
+    window.gtag!('event', 'conversion', { send_to: `${ADS}/${ADS_LEAD_LABEL}`, value: 1, currency: 'MAD', transaction_id: id });
+  }
+  if (loaded.ads && event === 'whatsapp_click' && ADS_WA_LABEL) window.gtag!('event', 'conversion', { send_to: `${ADS}/${ADS_WA_LABEL}` });
+}
+
+/* Conversions améliorées Google Ads : email et téléphone du prospect, transmis à la balise Google
+   (hachés par gtag avant envoi) juste avant la conversion Lead. Seulement si la publicité est autorisée ;
+   jamais dans dataLayer ni vers Meta. Téléphone au format international (+212…). */
+export function setUserData({ email, phone }: { email?: string; phone?: string }) {
+  if (!loaded.ads || !window.gtag) return;
+  const mail = (email ?? '').trim().toLowerCase();
+  let tel = (phone ?? '').replace(/[^\d+]/g, '');
+  if (tel.startsWith('00')) tel = `+${tel.slice(2)}`;
+  else if (/^0[5-7]\d{8}$/.test(tel)) tel = `+212${tel.slice(1)}`;
+  else if (/^[5-7]\d{8}$/.test(tel)) tel = `+212${tel}`;
+  const data: Record<string, string> = {};
+  if (mail) data.email = mail;
+  if (/^\+\d{8,15}$/.test(tel)) data.phone_number = tel;
+  if (Object.keys(data).length) window.gtag('set', 'user_data', data);
 }

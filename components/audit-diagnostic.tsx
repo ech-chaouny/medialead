@@ -47,7 +47,6 @@ export default function AuditDiagnostic() {
 
   const q = questions[step];
   const choose = (id: string) => {
-    if (!Object.keys(answers).length) track('growth_audit_start');
     track('growth_audit_step', { step: step + 1, answer_id: id });
     const next = { ...answers, [q.id]: id };
     setAnswers(next);
@@ -145,7 +144,7 @@ export default function AuditDiagnostic() {
       <p className="ga-title">{t.title}</p>
       <p className="ga-text">{t.text}</p>
       <p className="ga-hint">{t.hint}</p>
-      <button type="button" className="button ga-cta" onClick={() => { setDir('fwd'); setPhase('question'); setStep(0); }}>{t.start}<ArrowRight className="button-icon" size={17} strokeWidth={2} aria-hidden="true" /></button>
+      <button type="button" className="button ga-cta" onClick={() => { track('growth_audit_start'); setDir('fwd'); setPhase('question'); setStep(0); }}>{t.start}<ArrowRight className="button-icon" size={17} strokeWidth={2} aria-hidden="true" /></button>
     </div>}
 
     {phase === 'question' && <div className={anim} key={`q${step}`}>

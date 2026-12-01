@@ -80,7 +80,11 @@ export function trackPageView() {
   if (loaded.pixel) window.fbq!('track', 'PageView');
 }
 
-const pixelEvents: Record<string, string> = { form_submit: 'Lead', whatsapp_click: 'Contact', phone_click: 'Contact', email_click: 'Contact' };
+/* Correspondance avec Meta : événements standard, puis événements personnalisés.
+   Côté Google, tous les événements partent dans window.dataLayer (déclencheurs « Événement personnalisé » dans GTM)
+   et vers GA4 si NEXT_PUBLIC_GA4_ID est défini. */
+const pixelEvents: Record<string, string> = { form_submit: 'Lead', whatsapp_click: 'Contact', phone_click: 'Contact', email_click: 'Contact', view_content: 'ViewContent' };
+const pixelCustom: Record<string, string> = { audit_complete: 'AuditComplete', growth_audit_start: 'AuditStart', form_start: 'FormStart', video_play: 'VideoPlay' };
 
 /* Événement de suivi. Pas de nom, email ni téléphone dans les paramètres. */
 export function track(event: string, params: Record<string, unknown> = {}) {
@@ -89,7 +93,7 @@ export function track(event: string, params: Record<string, unknown> = {}) {
   if (loaded.ga4) window.gtag!('event', event, params);
   if (loaded.pixel) {
     if (pixelEvents[event]) window.fbq!('track', pixelEvents[event], params);
-    else if (event === 'audit_complete') window.fbq!('trackCustom', 'AuditComplete', params);
+    else if (pixelCustom[event]) window.fbq!('trackCustom', pixelCustom[event], params);
   }
   if (loaded.ads && event === 'form_submit' && ADS_LEAD_LABEL) window.gtag!('event', 'conversion', { send_to: `${ADS}/${ADS_LEAD_LABEL}` });
 }

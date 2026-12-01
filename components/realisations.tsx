@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Play, X } from 'lucide-react';
 import { groups, itemsOf, titleOf, contentLabels, type Realisation, type RealisationType } from '@/lib/realisations';
 import { useLang } from '@/components/lang-provider';
+import { track } from '@/lib/analytics';
 
 const ui = {
   fr: { soon: 'Visuel à venir', reserved: 'Emplacement réservé', newTab: 'nouvel onglet', play: 'Lire la vidéo', prev: 'précédent', next: 'suivant', video: 'Vidéo', close: 'Fermer la vidéo' },
@@ -165,6 +166,8 @@ export default function Realisations({ gridTypes = [] }: { gridTypes?: Realisati
   const t = ui[useLang()];
   const [video, setVideo] = useState<Realisation | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  // Lecture d'une vidéo : VideoPlay (Meta) / video_play (GTM, GA4), avec le titre et le secteur.
+  const play = (r: Realisation) => { track('video_play', { video_title: r.title, sector: r.sector, location: 'realisations' }); setVideo(r); };
 
   useEffect(() => {
     const d = dialog.current;
@@ -174,7 +177,7 @@ export default function Realisations({ gridTypes = [] }: { gridTypes?: Realisati
   }, [video]);
 
   return <>
-    {groups.map(g => g.type).filter(t => itemsOf(t).length > 0).map((t, i) => <Row key={t} type={t} index={i} onPlay={setVideo} grid={gridTypes.includes(t)} />)}
+    {groups.map(g => g.type).filter(t => itemsOf(t).length > 0).map((t, i) => <Row key={t} type={t} index={i} onPlay={play} grid={gridTypes.includes(t)} />)}
 
     <dialog className="rz-modal" ref={dialog} onClose={() => setVideo(null)} onClick={e => { if (e.target === e.currentTarget) setVideo(null); }} aria-label={video ? `${video.title} — ${video.sector}` : t.video}>
       {video?.video && <video src={video.video} poster={video.image || undefined} controls autoPlay playsInline />}

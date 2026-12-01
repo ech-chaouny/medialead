@@ -1,10 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { readConsent, saveConsent, CONSENT_EVENT, OPEN_EVENT, type Consent } from '@/lib/consent';
 import { applyConsent, track, trackPageView } from '@/lib/analytics';
-import { localePath } from '@/lib/i18n';
+import { localePath, stripLang } from '@/lib/i18n';
 import { useLang } from '@/components/lang-provider';
 
 const copy = {
@@ -14,6 +14,9 @@ const copy = {
 
 /* Bannière cookies (Tout accepter / Tout refuser / Personnaliser, même poids visuel) et chargement des outils
    autorisés. Suit aussi les clics sur les liens téléphone, email et WhatsApp, partout sur le site. */
+/* Pages suivies en ViewContent. */
+const viewPages: Record<string, string> = { '/realisations': 'Work', '/expertises': 'Expertise', '/contact': 'Contact' };
+
 export default function ConsentManager() {
   const lang = useLang();
   const t = copy[lang];
@@ -42,7 +45,14 @@ export default function ConsentManager() {
     return () => { window.removeEventListener(CONSENT_EVENT, onSaved); window.removeEventListener(OPEN_EVENT, onOpen); document.removeEventListener('click', onClick); };
   }, []);
 
-  useEffect(() => { trackPageView(); }, [pathname]);
+  // Pages vues des navigations internes ; la première est déjà envoyée au chargement du Pixel.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false; else trackPageView();
+    // Pages clés : ViewContent (Meta) / view_content (GTM, GA4).
+    const page = viewPages[stripLang(pathname)];
+    if (page) track('view_content', { content_name: page, content_category: 'page' });
+  }, [pathname]);
 
   const decide = (c: { analytics: boolean; ads: boolean }) => { saveConsent(c); setOpen(false); setCustom(false); };
 

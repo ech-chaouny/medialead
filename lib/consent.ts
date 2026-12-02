@@ -1,5 +1,6 @@
 /* Consentement cookies : choix mémorisé 6 mois dans le navigateur (cookie « nécessaire », sans donnée personnelle).
-   Aucun outil de mesure ou de publicité n'est chargé avant un choix explicite (bannière ou « Gérer mes cookies »). */
+   Aucun cookie de mesure ou de publicité avant un choix explicite (bannière ou « Gérer mes cookies ») : les balises Google
+   tournent en mode de consentement refusé, le Meta Pixel attend l'acceptation (voir lib/analytics.ts). */
 
 export type Consent = { analytics: boolean; ads: boolean; at: string };
 

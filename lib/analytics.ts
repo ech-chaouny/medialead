@@ -1,10 +1,12 @@
 import type { Consent } from './consent';
 
-/* Mesure : Google Tag Manager, GA4, Meta Pixel et Google Ads, chargés seulement après consentement (voir lib/consent.ts).
+/* Mesure : Google Tag Manager, GA4, Meta Pixel et Google Ads (voir lib/consent.ts).
+   Mode de consentement Google « avancé » : GTM, GA4 et Google Ads se chargent dès l'arrivée sur le site avec un
+   consentement refusé par défaut (aucun cookie, signaux sans identifiant), puis sont mis à jour selon le choix du visiteur.
+   Le Meta Pixel ne se charge qu'après acceptation de la publicité.
    Identifiants dans les variables d'environnement Vercel (GTM et Pixel ont une valeur par défaut, ce sont des identifiants publics).
-   GTM reçoit le mode de consentement Google (refusé par défaut, puis mis à jour selon le choix).
-   Les événements partent toujours dans window.dataLayer (sans donnée personnelle), et vers GA4, Meta et
-   Google Ads uniquement si l'outil a été autorisé et chargé. */
+   Les événements partent toujours dans window.dataLayer (sans donnée personnelle), vers GA4 et Google Ads
+   (sans cookie tant que le consentement est refusé), et vers Meta seulement si le Pixel est chargé. */
 
 const GA4 = process.env.NEXT_PUBLIC_GA4_ID;
 const GTM = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-TG6RXNCB';
@@ -18,7 +20,8 @@ declare global {
   interface Window { dataLayer?: unknown[]; gtag?: Fn; fbq?: Fn & { callMethod?: Fn; queue?: unknown[]; loaded?: boolean; version?: string; push?: Fn }; _fbq?: unknown }
 }
 
-const loaded = { gtag: false, ga4: false, ads: false, pixel: false, gtm: false };
+const loaded = { ga4: false, ads: false, pixel: false, booted: false };
+let adsGranted = false;
 
 const addScript = (src: string) => {
   const s = document.createElement('script');
@@ -26,27 +29,32 @@ const addScript = (src: string) => {
   document.head.appendChild(s);
 };
 
-function ensureGtag(id: string) {
-  if (loaded.gtag) return;
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag() { window.dataLayer!.push(arguments); }; // eslint-disable-line prefer-rest-params
-  window.gtag('js', new Date());
-  addScript(`https://www.googletagmanager.com/gtag/js?id=${id}`);
-  loaded.gtag = true;
-}
+const state = (ok: boolean) => ok ? 'granted' : 'denied';
+const consentState = (c: Consent | null) => ({
+  analytics_storage: state(!!c?.analytics), ad_storage: state(!!c?.ads), ad_user_data: state(!!c?.ads), ad_personalization: state(!!c?.ads),
+});
 
-/* Google Tag Manager avec le mode de consentement : refusé par défaut, puis accordé selon le choix du visiteur. */
-function ensureGtm(id: string, c: Consent) {
+/* Chargement des balises Google, une seule fois : consentement refusé par défaut, puis le choix déjà mémorisé s'il existe. */
+function bootGoogle(c: Consent | null) {
+  if (loaded.booted) return;
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function gtag() { window.dataLayer!.push(arguments); }; // eslint-disable-line prefer-rest-params
-  const state = (ok: boolean) => ok ? 'granted' : 'denied';
-  const choice = { analytics_storage: state(c.analytics), ad_storage: state(c.ads), ad_user_data: state(c.ads), ad_personalization: state(c.ads) };
-  if (loaded.gtm) { window.gtag('consent', 'update', choice); return; }
-  window.gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-  window.gtag('consent', 'update', choice);
-  window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-  addScript(`https://www.googletagmanager.com/gtm.js?id=${id}`);
-  loaded.gtm = true;
+  window.gtag('consent', 'default', { ...consentState(null), wait_for_update: 500 });
+  window.gtag('set', 'url_passthrough', true); // garde le GCLID dans les liens internes quand les cookies sont refusés
+  window.gtag('set', 'ads_data_redaction', true); // masque les identifiants publicitaires tant que la publicité est refusée
+  if (c) window.gtag('consent', 'update', consentState(c));
+  if (GTM) {
+    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    addScript(`https://www.googletagmanager.com/gtm.js?id=${GTM}`);
+  }
+  const first = GA4 || ADS;
+  if (first) {
+    window.gtag('js', new Date());
+    addScript(`https://www.googletagmanager.com/gtag/js?id=${first}`);
+    if (GA4) { window.gtag('config', GA4); loaded.ga4 = true; }
+    if (ADS) { window.gtag('config', ADS, { allow_enhanced_conversions: true }); loaded.ads = true; }
+  }
+  loaded.booted = true;
 }
 
 function ensurePixel(id: string) {
@@ -60,20 +68,13 @@ function ensurePixel(id: string) {
   loaded.pixel = true;
 }
 
-/* Applique un choix de consentement : charge ce qui est autorisé (un retrait prend effet au prochain chargement). */
-export function applyConsent(c: Consent) {
-  if ((c.analytics || c.ads) && GTM) ensureGtm(GTM, c);
-  if (c.analytics && GA4 && !loaded.ga4) {
-    ensureGtag(GA4);
-    window.gtag!('config', GA4);
-    loaded.ga4 = true;
-  }
-  if (c.ads && ADS && !loaded.ads) {
-    ensureGtag(ADS);
-    window.gtag!('config', ADS, { allow_enhanced_conversions: true });
-    loaded.ads = true;
-  }
-  if (c.ads && PIXEL) ensurePixel(PIXEL);
+/* Au chargement (choix mémorisé ou null) et à chaque nouveau choix : balises Google chargées en mode refusé puis
+   mises à jour ; Meta Pixel chargé seulement si la publicité est acceptée (un retrait prend effet au prochain chargement). */
+export function applyConsent(c: Consent | null) {
+  if (loaded.booted) window.gtag!('consent', 'update', consentState(c));
+  else bootGoogle(c);
+  adsGranted = !!c?.ads;
+  if (c?.ads && PIXEL) ensurePixel(PIXEL);
 }
 
 /* Page vue lors d'une navigation interne (GA4 suit déjà l'historique ; Meta non). */
@@ -104,10 +105,10 @@ export function track(event: string, params: Record<string, unknown> = {}) {
 }
 
 /* Conversions améliorées Google Ads : email et téléphone du prospect, transmis à la balise Google
-   (hachés par gtag avant envoi) juste avant la conversion Lead. Seulement si la publicité est autorisée ;
+   (hachés par gtag avant envoi) juste avant la conversion Lead. Seulement si la publicité est acceptée ;
    jamais dans dataLayer ni vers Meta. Téléphone au format international (+212…). */
 export function setUserData({ email, phone }: { email?: string; phone?: string }) {
-  if (!loaded.ads || !window.gtag) return;
+  if (!loaded.ads || !adsGranted || !window.gtag) return;
   const mail = (email ?? '').trim().toLowerCase();
   let tel = (phone ?? '').replace(/[^\d+]/g, '');
   if (tel.startsWith('00')) tel = `+${tel.slice(2)}`;

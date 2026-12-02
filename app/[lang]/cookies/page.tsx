@@ -11,7 +11,7 @@ const copy = {
     head: ['Catégorie', 'Outil', 'Rôle', 'Consentement'],
     rows: [['Nécessaires', 'Site', 'Fonctionnement du site, mémorisation de votre choix de cookies et de votre langue', 'Non requis'], ['Mesure d’audience', 'Google Analytics 4, Google Tag Manager', 'Statistiques de visite anonymisées', 'Requis'], ['Publicité', 'Meta Pixel, Google Ads', 'Mesurer l’efficacité de nos publicités et vous montrer des publicités pertinentes', 'Requis']],
     keep: 'Votre choix est conservé 6 mois. Vous pouvez le modifier à tout moment via le lien « Gérer mes cookies » en bas de chaque page.',
-    none: 'Aucun cookie de mesure ou de publicité n’est déposé avant que vous ayez cliqué sur « Tout accepter » ou activé la catégorie correspondante dans « Personnaliser ».',
+    none: 'Aucun cookie de mesure ou de publicité n’est déposé avant que vous ayez cliqué sur « Tout accepter » ou activé la catégorie correspondante dans « Personnaliser ». Avant ce choix, les outils Google fonctionnent en mode « consentement refusé » : ils n’enregistrent aucun cookie et n’envoient que des signaux sans identifiant, utilisés pour des mesures globales.',
     manage: 'Gérer mes cookies',
   },
   en: {
@@ -21,7 +21,7 @@ const copy = {
     head: ['Category', 'Tool', 'Purpose', 'Consent'],
     rows: [['Necessary', 'Site', 'Site operation, remembering your cookie choice and your language', 'Not required'], ['Audience measurement', 'Google Analytics 4, Google Tag Manager', 'Anonymised visit statistics', 'Required'], ['Advertising', 'Meta Pixel, Google Ads', 'Measure the effectiveness of our ads and show you relevant ads', 'Required']],
     keep: 'Your choice is kept for 6 months. You can change it at any time via the “Manage cookies” link at the bottom of every page.',
-    none: 'No measurement or advertising cookie is set before you click “Accept all” or enable the matching category in “Customise”.',
+    none: 'No measurement or advertising cookie is set before you click “Accept all” or enable the matching category in “Customise”. Until then, Google tools run in “consent denied” mode: they store no cookie and only send signals without identifiers, used for aggregate measurement.',
     manage: 'Manage cookies',
   },
 };

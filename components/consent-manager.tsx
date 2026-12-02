@@ -27,7 +27,8 @@ export default function ConsentManager() {
 
   useEffect(() => {
     const c = readConsent();
-    if (c) applyConsent(c); else setOpen(true);
+    applyConsent(c); // balises Google en mode refusé tant qu'aucun choix n'est fait
+    if (!c) setOpen(true);
     const onSaved = (e: Event) => applyConsent((e as CustomEvent<Consent>).detail);
     const onOpen = () => { const cur = readConsent(); setChoice({ analytics: !!cur?.analytics, ads: !!cur?.ads }); setCustom(true); setOpen(true); };
     const onClick = (e: MouseEvent) => {

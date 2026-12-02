@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { useLang } from '@/components/lang-provider';
-import { localePath, stripLang, LANG_COOKIE, type Lang } from '@/lib/i18n';
+import { localePath, stripLang, type Lang } from '@/lib/i18n';
 
 const copy = {
   fr: { links: [['/', 'Accueil'], ['/expertises', 'Expertises'], ['/realisations', 'Réalisations']], cta: 'Parlons de votre projet', audit: 'Growth Audit', open: 'Ouvrir le menu', close: 'Fermer le menu', nav: 'Navigation principale', home: 'Medialead — Accueil', switchTo: 'Switch to English' },
@@ -12,7 +12,6 @@ const copy = {
 };
 
 /* Mémorise la langue choisie (cookie fonctionnel, 1 an) : le proxy s'en sert aux visites suivantes. */
-const remember = (lang: Lang) => { document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`; };
 
 /* Header en verre flottant : se resserre au scroll, marque la section en cours, bouton FR / EN. */
 export default function Header() {
@@ -48,7 +47,7 @@ export default function Header() {
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
-  const switcher = <a className="lang-switch" href={otherHref} hrefLang={other} lang={other} aria-label={t.switchTo} onClick={() => remember(other)}>
+  const switcher = <a className="lang-switch" href={otherHref} hrefLang={other} lang={other} aria-label={t.switchTo}>
     <span className={lang === 'fr' ? 'is-on' : undefined}>FR</span><span className={lang === 'en' ? 'is-on' : undefined}>EN</span>
   </a>;
 

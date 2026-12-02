@@ -93,7 +93,7 @@ export async function deliverLead(opts: {
       to: [opts.contact.email], reply_to: site.email, subject: t.subject,
       html: layout(t.title(first), `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#4a443e">${esc(t.body)}</p>
 <p style="margin:0 0 22px;font-size:15px;color:#4a443e">${esc(t.sign)}</p>
-<a href="https://www.medialead.ma/${lang}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#FF8B00;color:#16120e;font-weight:700;font-size:14px;text-decoration:none">medialead.ma</a>`),
+<a href="https://www.medialead.ma${lang === 'en' ? '/en' : ''}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#FF8B00;color:#16120e;font-weight:700;font-size:14px;text-decoration:none">medialead.ma</a>`),
     });
   }
   return Response.json({ ok: true });

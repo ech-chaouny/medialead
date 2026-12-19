@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { readConsent, saveConsent, CONSENT_EVENT, OPEN_EVENT, type Consent } from '@/lib/consent';
+import { readConsent, saveConsent, DEFAULT_CONSENT, CONSENT_EVENT, OPEN_EVENT, type Consent } from '@/lib/consent';
 import { applyConsent, track, trackPageView } from '@/lib/analytics';
 import { localePath, stripLang } from '@/lib/i18n';
 import { useLang } from '@/components/lang-provider';
@@ -12,8 +12,8 @@ const copy = {
   en: { title: 'We respect your privacy', text: 'We use cookies to measure site traffic and the effectiveness of our ads. You can accept, refuse or choose.', more: 'Learn more', needed: ['Necessary', 'Site operation and remembering your choices. Always on.'], audience: ['Audience measurement', 'Google Analytics 4: anonymised visit statistics.'], ads: ['Advertising', 'Meta Pixel and Google Ads: measure the effectiveness of our ads.'], accept: 'Accept all', refuse: 'Refuse all', custom: 'Customise', save: 'Save my choices' },
 };
 
-/* Bannière cookies (Tout accepter / Tout refuser / Personnaliser, même poids visuel) et chargement des outils
-   autorisés. Suit aussi les clics sur les liens téléphone, email et WhatsApp, partout sur le site. */
+/* Chargement automatique des outils de mesure, sans bannière. Le panneau de choix (Tout accepter / Tout refuser /
+   Personnaliser) s'ouvre seulement via « Gérer mes cookies ». Suit aussi les clics sur les liens téléphone, email et WhatsApp, partout sur le site. */
 /* Pages suivies en ViewContent. */
 const viewPages: Record<string, string> = { '/realisations': 'Work', '/expertises': 'Expertise', '/contact': 'Contact' };
 
@@ -26,11 +26,9 @@ export default function ConsentManager() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const c = readConsent();
-    applyConsent(c); // balises Google en mode refusé tant qu'aucun choix n'est fait
-    if (!c) setOpen(true);
+    applyConsent(readConsent() ?? DEFAULT_CONSENT);
     const onSaved = (e: Event) => applyConsent((e as CustomEvent<Consent>).detail);
-    const onOpen = () => { const cur = readConsent(); setChoice({ analytics: !!cur?.analytics, ads: !!cur?.ads }); setCustom(true); setOpen(true); };
+    const onOpen = () => { const cur = readConsent() ?? DEFAULT_CONSENT; setChoice({ analytics: cur.analytics, ads: cur.ads }); setCustom(true); setOpen(true); };
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement).closest?.('a');
       const href = a?.getAttribute('href') ?? '';

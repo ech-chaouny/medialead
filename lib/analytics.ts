@@ -1,9 +1,9 @@
 import type { Consent } from './consent';
 
 /* Mesure : Google Tag Manager, GA4, Meta Pixel et Google Ads (voir lib/consent.ts).
-   Mode de consentement Google « avancé » : GTM, GA4 et Google Ads se chargent dès l'arrivée sur le site avec un
-   consentement refusé par défaut (aucun cookie, signaux sans identifiant), puis sont mis à jour selon le choix du visiteur.
-   Le Meta Pixel ne se charge qu'après acceptation de la publicité.
+   Tout se charge dès l'arrivée sur le site, consentement accordé par défaut (DEFAULT_CONSENT, sans bannière).
+   Si le visiteur refuse via « Gérer mes cookies », Google passe en mode refusé (aucun cookie, signaux sans identifiant)
+   et le Meta Pixel n'est plus chargé.
    Identifiants dans les variables d'environnement Vercel (GTM et Pixel ont une valeur par défaut, ce sont des identifiants publics).
    Les événements partent toujours dans window.dataLayer (sans donnée personnelle), vers GA4 et Google Ads
    (sans cookie tant que le consentement est refusé), et vers Meta seulement si le Pixel est chargé. */
@@ -68,13 +68,14 @@ function ensurePixel(id: string) {
   loaded.pixel = true;
 }
 
-/* Au chargement (choix mémorisé ou null) et à chaque nouveau choix : balises Google chargées en mode refusé puis
-   mises à jour ; Meta Pixel chargé seulement si la publicité est acceptée (un retrait prend effet au prochain chargement). */
-export function applyConsent(c: Consent | null) {
+/* Au chargement (choix mémorisé ou choix par défaut) et à chaque nouveau choix : mode de consentement Google mis à jour ;
+   Meta Pixel chargé si la publicité est acceptée, coupé aussitôt si elle est refusée en cours de visite. */
+export function applyConsent(c: Consent) {
   if (loaded.booted) window.gtag!('consent', 'update', consentState(c));
   else bootGoogle(c);
-  adsGranted = !!c?.ads;
-  if (c?.ads && PIXEL) ensurePixel(PIXEL);
+  adsGranted = c.ads;
+  if (loaded.pixel) window.fbq!('consent', c.ads ? 'grant' : 'revoke');
+  else if (c.ads && PIXEL) ensurePixel(PIXEL);
 }
 
 /* Page vue lors d'une navigation interne (GA4 suit déjà l'historique ; Meta non). */

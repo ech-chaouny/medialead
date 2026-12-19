@@ -11,7 +11,6 @@ const copy = {
   en: { links: [['/', 'Home'], ['/expertises', 'Expertise'], ['/realisations', 'Work']], cta: 'Let’s talk', audit: 'Growth Audit', open: 'Open menu', close: 'Close menu', nav: 'Main navigation', home: 'Medialead — Home', switchTo: 'Passer en français' },
 };
 
-/* Mémorise la langue choisie (cookie fonctionnel, 1 an) : le proxy s'en sert aux visites suivantes. */
 
 /* Header en verre flottant : se resserre au scroll, marque la section en cours, bouton FR / EN. */
 export default function Header() {

@@ -1,8 +1,11 @@
 /* Consentement cookies : choix mémorisé 6 mois dans le navigateur (cookie « nécessaire », sans donnée personnelle).
-   Aucun cookie de mesure ou de publicité avant un choix explicite (bannière ou « Gérer mes cookies ») : les balises Google
-   tournent en mode de consentement refusé, le Meta Pixel attend l'acceptation (voir lib/analytics.ts). */
+   Pas de bannière : mesure et publicité sont actives par défaut (DEFAULT_CONSENT). Le visiteur peut les désactiver
+   via « Gérer mes cookies » en bas de page ; un refus mémorisé est toujours respecté (voir lib/analytics.ts). */
 
 export type Consent = { analytics: boolean; ads: boolean; at: string };
+
+/* Choix appliqué tant que le visiteur n'en a pas fait un autre. */
+export const DEFAULT_CONSENT: Consent = { analytics: true, ads: true, at: '' };
 
 const KEY = 'ml_consent';
 const MAX_AGE = 1000 * 60 * 60 * 24 * 182; // ≈ 6 mois

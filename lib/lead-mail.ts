@@ -1,6 +1,8 @@
+import { crmEnabled, sendToCrm } from './crm';
 import { site } from './site';
 
-/* Livraison d'un lead : email à l'équipe via Resend (RESEND_API_KEY), et/ou webhook CRM (Make, Zapier, Sheets…).
+/* Livraison d'un lead : email à l'équipe via Resend (RESEND_API_KEY), copie au dashboard (lib/crm.ts)
+   et/ou webhook (Make, Zapier, Sheets…).
    La demande est acceptée si au moins un canal a fonctionné. Un accusé de réception est envoyé au prospect
    (sans bloquer la réponse s'il échoue). Sans aucun canal configuré : 503, le formulaire n'affiche pas de confirmation.
 
@@ -77,13 +79,14 @@ export async function deliverLead(opts: {
 }) {
   const lang: Lang = opts.lang === 'en' ? 'en' : 'fr';
   const hasMail = !!process.env.RESEND_API_KEY;
-  if (!hasMail && !opts.webhookUrl) return Response.json({ error: 'crm_not_configured' }, { status: 503 });
+  if (!hasMail && !opts.webhookUrl && !crmEnabled()) return Response.json({ error: 'crm_not_configured' }, { status: 503 });
 
-  const [mailed, hooked] = await Promise.all([
+  const [mailed, hooked, stored] = await Promise.all([
     hasMail ? resend({ to: TO(), reply_to: opts.contact.email, subject: opts.subject, html: layout(opts.title, table(opts.rows)) }) : false,
     webhook(opts.webhookUrl, opts.data),
+    sendToCrm({ ...opts.data, lang }),
   ]);
-  if (!mailed && !hooked) return Response.json({ error: 'crm_error' }, { status: 502 });
+  if (!mailed && !hooked && !stored) return Response.json({ error: 'crm_error' }, { status: 502 });
 
   // Accusé de réception au prospect : ne bloque pas la confirmation s'il échoue.
   if (hasMail && opts.contact.email) {

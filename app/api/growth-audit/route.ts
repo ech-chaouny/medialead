@@ -22,11 +22,12 @@ const limited = (ip: string) => {
   const recent = (hits.get(ip) ?? []).filter(t => now - t < 10 * 60_000);
   recent.push(now);
   hits.set(ip, recent);
-  return recent.length > 5;
+  return recent.length > 20; // en 4G, beaucoup de visiteurs partagent la même adresse IP
 };
 
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim().slice(0, max) : '');
 
+export const maxDuration = 60; // nouveaux essais vers le dashboard après la réponse (lib/crm.ts)
 export async function POST(request: Request) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
   if (limited(ip)) return Response.json({ error: 'too_many_requests' }, { status: 429 });
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     diagnostic_axes: result.axes.map(x => axisLabels[x]).join(', '),
     owner: owners[result.primary],
     consent: 'acceptation à l’envoi (politique de confidentialité)',
-    ...Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'landing_page', 'referrer', 'timestamp'].map(k => [k, clean(a[k], 500)])),
+    ...Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'landing_page', 'referrer', 'timestamp'].map(k => [k, clean(a[k], k === 'landing_page' ? 1000 : 500)])),
     received_at: new Date().toISOString(),
   };
 

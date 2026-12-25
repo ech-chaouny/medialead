@@ -84,7 +84,7 @@ export async function deliverLead(opts: {
   const [mailed, hooked, stored] = await Promise.all([
     hasMail ? resend({ to: TO(), reply_to: opts.contact.email, subject: opts.subject, html: layout(opts.title, table(opts.rows)) }) : false,
     webhook(opts.webhookUrl, opts.data),
-    sendToCrm({ ...opts.data, lang }),
+    sendToCrm({ ...opts.data, lang }, () => resend({ to: TO(), reply_to: opts.contact.email, subject: `⚠️ Absent du dashboard · ${opts.subject}`, html: layout('Ce lead n’est pas dans le dashboard : ajoutez-le à la main', table(opts.rows)) })),
   ]);
   if (!mailed && !hooked && !stored) return Response.json({ error: 'crm_error' }, { status: 502 });
 

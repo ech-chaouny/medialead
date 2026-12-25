@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { readConsent, saveConsent, DEFAULT_CONSENT, CONSENT_EVENT, OPEN_EVENT, type Consent } from '@/lib/consent';
 import { applyConsent, track, trackPageView } from '@/lib/analytics';
+import { sendWhatsappClick } from '@/lib/whatsapp-click';
 import { localePath, stripLang } from '@/lib/i18n';
 import { useLang } from '@/components/lang-provider';
 
@@ -36,7 +37,7 @@ export default function ConsentManager() {
       if (a?.dataset.track) track(a.dataset.track, a.dataset.offer ? { offer: a.dataset.offer } : {});
       if (href.startsWith('tel:')) track('phone_click');
       else if (href.startsWith('mailto:')) track('email_click');
-      else if (href.includes('wa.me/')) track('whatsapp_click');
+      else if (href.includes('wa.me/')) { track('whatsapp_click'); sendWhatsappClick(a?.classList.contains('wa-float') ? 'flottant' : 'page'); }
     };
     window.addEventListener(CONSENT_EVENT, onSaved);
     window.addEventListener(OPEN_EVENT, onOpen);

@@ -9,14 +9,14 @@ import { after } from 'next/server';
 export const crmEnabled = () => !!process.env.CRM_URL && !!process.env.CRM_SECRET;
 
 type Outcome = 'ok' | 'refused' | 'down';
-async function attempt(lead: Record<string, unknown>): Promise<Outcome> {
+async function attempt(lead: Record<string, unknown>, path = '/api/ingest'): Promise<Outcome> {
   try {
-    const res = await fetch(new URL('/api/ingest', process.env.CRM_URL), {
+    const res = await fetch(new URL(path, process.env.CRM_URL), {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CRM_SECRET}` },
       body: JSON.stringify(lead), signal: AbortSignal.timeout(6000),
     });
     if (res.ok) return 'ok';
-    console.error('[crm] lead refusé :', res.status);
+    console.error('[crm] envoi refusé :', path, res.status);
     return res.status < 500 ? 'refused' : 'down';
   } catch (e) { console.error('[crm] envoi impossible :', e instanceof Error ? e.message : e); return 'down'; }
 }
@@ -36,4 +36,9 @@ export async function sendToCrm(lead: Record<string, unknown>, onLost: () => Pro
     console.error('[crm] lead absent du dashboard, alerte par email :', (await onLost()) ? 'envoyée' : 'non envoyée');
   });
   return false;
+}
+
+/* Clic vers WhatsApp : envoyé après la réponse, avec un nouvel essai si le dashboard ne répond pas. */
+export function sendClickToCrm(click: Record<string, unknown>) {
+  if (crmEnabled()) after(async () => { if (await attempt(click, '/api/ingest/whatsapp') === 'down') await attempt(click, '/api/ingest/whatsapp'); });
 }
